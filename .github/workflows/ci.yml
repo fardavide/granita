@@ -378,7 +378,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 5
     steps:
-      - name: Require every isolated shard, TLS and reader gesture verdict
+      - name: Require every isolated shard and mobile behavior verdict
         env:
           RESULT: ${{ needs.snapshot-tests-shards.result }}
         run: test "$RESULT" = success
@@ -395,7 +395,7 @@ jobs:
           - shard: 1
             timeout: 40
     runs-on: xcode-27
-    # Shard 0 also runs the pinned TLS and reader gesture suites after its snapshots.
+    # Shard 0 also runs the pinned TLS and mobile behavior suites after its snapshots.
     timeout-minutes: ${{ matrix.timeout }}
     steps:
       - uses: actions/checkout@v4
@@ -490,6 +490,12 @@ jobs:
       - name: Verify horizontal reader gestures
         if: matrix.shard == 0
         run: make coverage-ui IOS_SIM_ID='${{ steps.simulator.outputs.id }}'
+      - name: Verify iPad worktree navigation
+        if: matrix.shard == 0
+        run: >-
+          make ui-tests-ios 'IOS_SIM=platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0'
+          IOS_UI_TEST=LiveWorktreeUiTests/testTappingAWorktreeOpensItsDiff
+          UI_PACKAGE_FLAGS='-clonedSourcePackagesDirPath SourcePackages'
       - name: Upload behavioral Ui coverage
         if: always() && matrix.shard == 0
         uses: actions/upload-artifact@v4

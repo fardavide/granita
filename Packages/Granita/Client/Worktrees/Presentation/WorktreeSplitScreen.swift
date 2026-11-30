@@ -22,11 +22,12 @@ import CoreDiffDomain
 public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
 
     @State private var model: ClientWorktreesModel
+    @State private var selectedWorktree: WorktreeID?
 
     /// What a chosen row opens. Handed in because the diff screen is another feature's
     /// `Presentation` and this target may not see one — see `WorktreeSidebarScreen`, which carries
     /// the whole argument.
-    private let opening: (WorktreeID, String, String, ClientWorktreesModel) -> Opened
+    private let opening: (WorktreeID, String, String, ClientWorktreesModel, (() -> Void)?) -> Opened
     private let onPairAgain: () -> Void
 
     /// The review's settings, handed in for exactly the reason the diff is: they are another
@@ -49,13 +50,15 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
         model: ClientWorktreesModel,
         onPairAgain: @escaping () -> Void,
         @ViewBuilder settings: @escaping () -> Settings,
-        @ViewBuilder opening: @escaping (WorktreeID, _ displayName: String, _ projectName: String, ClientWorktreesModel) -> Opened
+        @ViewBuilder opening: @escaping (
+            WorktreeID, _ displayName: String, _ projectName: String, ClientWorktreesModel, _ onBackToWorktrees: (() -> Void)?
+        ) -> Opened
     ) {
         // **Pinned in `@State`, and here that is a fix rather than a precaution.** The composition
         // root presents this screen from inside a `navigationDestination` closure, so every
         // re-evaluation of that closure builds a **brand new model that has read nothing** — while
         // the sidebar below has pinned the first one and is the only thing loading it. Held as a
-        // plain property, the two destinations declared below would then resolve a chosen row's
+        // plain property, the detail would then resolve a chosen row's
         // name against an empty list and open a screen titled *This worktree*, under a sidebar
         // showing the row that was tapped. Pinning is what makes the rows and their destination one
         // model. The sidebar and the discovery screen pin for the milder version of the same
@@ -86,9 +89,10 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
             WorktreeSidebarScreen(
                 model: model,
                 onPairAgain: onPairAgain,
-                onOpenSettings: { isShowingSettings = true },
-                opening: opening
-            )
+                onOpenSettings: { isShowingSettings = true }
+            ) { worktree, name, project, model in
+                opening(worktree, name, project, model, nil)
+            }
         } else {
             twoColumns
         }
@@ -97,19 +101,15 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
 
     private var twoColumns: some View {
         NavigationSplitView {
-            // **`claimsRowTaps: false`.** This screen is a `NavigationSplitView` column here, not a
-            // stack of its own — a `navigationDestination` declared inside it would be the nearest
-            // one to the row's `NavigationLink` and would claim the tap before it reached the split
-            // view's and the detail column's declarations below, with nowhere in the sidebar column
-            // to push the result. That is exactly the bug a tap on a real Mac found: the row
-            // highlighted and nothing opened. See `WorktreeSidebarScreen`'s doc comment.
             WorktreeSidebarScreen(
                 model: model,
                 claimsRowTaps: false,
                 onPairAgain: onPairAgain,
                 onOpenSettings: { isShowingSettings = true },
-                opening: opening
-            )
+                selection: $selectedWorktree
+            ) { worktree, name, project, model in
+                opening(worktree, name, project, model, nil)
+            }
                 .navigationSplitViewColumnWidth(WorktreeSidebarView.widthInASplitView)
                 // The stock sidebar chrome — translucent material, vibrant selection — rather than
                 // the plain list style `List` defaults to. Scoped to this column only, so the
@@ -117,48 +117,25 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
                 // baselined against.
                 .listStyle(.sidebar)
         } detail: {
-            // **A stack, not the empty state on its own, because the column a chosen row lands in
-            // has to be able to hold it.** A split view claims the destinations declared inside its
-            // columns rather than passing them out to the stack around it — photographed, not
-            // assumed: a worktree put on the outer stack's path came back as the system's
-            // missing-destination placeholder. So the destination is declared where the row's
-            // value is meant to arrive.
             NavigationStack {
-                NoWorktreeChosenView()
-                    .openingTheChosenWorktree(of: model, with: opening)
+                // SwiftUI can select a sidebar row while leaving the nested stack at its root.
+                // The detail content follows the list selection directly.
+                if let worktree = selectedWorktree {
+                    openedWorktree(worktree) { selectedWorktree = nil }
+                } else {
+                    NoWorktreeChosenView()
+                }
             }
         }
-        // **And again on the stack around the split view, which is not superstition.** Two
-        // containers can claim a row's value here — the split view, which routes a sidebar link
-        // into the column after the one it was tapped in, and the stack the composition root owns,
-        // which is what the split view is inside — and which of them takes it cannot be settled on
-        // a machine with no finger. A baseline can reach the second, so the second is asserted and
-        // the first is declared. Whichever claims it, the row opens the same screen; the one thing
-        // that cannot happen is the row going quiet, which is the defect this app shipped for eight
-        // releases. It collapses to one declaration the day §3's file selector gives the detail
-        // column something of its own to show.
-        .openingTheChosenWorktree(of: model, with: opening)
-    }
-}
-
-// MARK: -
-
-private extension View {
-
-    /// The one screen a chosen row leads to, written once and declared on both containers above so
-    /// that they cannot answer the same tap with two different screens — or, as this app has
-    /// managed before, with none.
-    func openingTheChosenWorktree(
-        of model: ClientWorktreesModel,
-        with opening: @escaping (WorktreeID, String, String, ClientWorktreesModel) -> some View
-    ) -> some View {
-        // Resolved against **this** model rather than by the builder, which the composition root
-        // writes and which would otherwise reach a freshly-built instance that has loaded nothing.
-        // See `WorktreeSidebarScreen`, which carries the whole argument.
-        navigationDestination(for: WorktreeID.self) { worktree in
-            opening(worktree, model.displayName(of: worktree), model.projectName(of: worktree), model)
-                .onAppear { model.reviewing(worktree) }
-                .onDisappear { model.finishedReview(of: worktree) }
+        .navigationDestination(for: WorktreeID.self) { worktree in
+            openedWorktree(worktree, onBackToWorktrees: nil)
         }
+    }
+
+    private func openedWorktree(_ worktree: WorktreeID, onBackToWorktrees: (() -> Void)?) -> some View {
+        opening(worktree, model.displayName(of: worktree), model.projectName(of: worktree), model, onBackToWorktrees)
+            .id(worktree)
+            .onAppear { model.reviewing(worktree) }
+            .onDisappear { model.finishedReview(of: worktree) }
     }
 }

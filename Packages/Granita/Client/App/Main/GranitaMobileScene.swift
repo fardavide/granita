@@ -308,13 +308,9 @@ public struct GranitaMobileScene: Scene {
         // reader — the exported review's heading — and 0.14.2 dropped that heading on Davide's own
         // argument that a session pasted into already knows which checkout it is in. The sidebar
         // still resolves and offers it; nothing on this side has a use for it now.
-        ) { worktree, displayName, _, listModel in
-            // **The second link in this app whose destination is a module away**, and it is here for
-            // the same reason the first is: `ClientWorktreesPresentation` may see any `Domain` and
-            // its own `Ui`, never a sibling `Presentation`. The sidebar declares the destination — it
-            // has to, because a split view keeps what its own columns declare — and this supplies
-            // what it builds. The parameter is required, so the row cannot go quiet the way it did
-            // for eight releases; what it opens is the only part that could ever be wrong.
+        ) { worktree, displayName, _, listModel, onBackToWorktrees in
+            // The worktree screen owns navigation. The composition root supplies the destination
+            // because it is the only place that can see both features' presentation targets.
             // **The name arrives with the identifier rather than being resolved here**, and that is
             // 0.1.0's iPad defect not happening twice: this closure runs on every evaluation and
             // each one builds a worktrees model that has read nothing, so a name looked up here
@@ -352,7 +348,8 @@ public struct GranitaMobileScene: Scene {
                 // **The same closure the worktree list is given**, because a revoked pairing refuses
                 // the diff's batches and the list's reads with one credential — and design §9 makes
                 // that the one failure whose control is not a retry.
-                onPairAgain: onPairAgain
+                onPairAgain: onPairAgain,
+                onBackToWorktrees: onBackToWorktrees
             )
         }
     }

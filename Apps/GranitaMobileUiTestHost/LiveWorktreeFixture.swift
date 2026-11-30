@@ -146,15 +146,29 @@ struct LiveWorktreeSidebarFixture: View {
 
 @MainActor
 struct LiveWorktreeListFixture: View {
+    private enum Destination: Hashable {
+        case fixtureMac
+    }
+
+    @State private var path: NavigationPath
     @State private var repository: FakeGranitaRepository
     @State private var sidebar: ClientWorktreesModel
+    private let opensFromMacList: Bool
     private let other: WorktreeID
 
-    init() {
+    init(opensFromMacList: Bool = false) {
         let reviewed = WorktreeID(rawValue: "reviewed-worktree")
         let other = WorktreeID(rawValue: "other-worktree")
         let repository = FakeGranitaRepository(liveWorktrees: [reviewed, other])
+        var path = NavigationPath()
+        if opensFromMacList {
+            // Match the mobile app's pushed split screen and give its two worktrees distinct diffs.
+            path.append(Destination.fixtureMac)
+            repository.change(reviewed)
+        }
+        self.opensFromMacList = opensFromMacList
         self.other = other
+        _path = State(initialValue: path)
         _repository = State(initialValue: repository)
         _sidebar = State(initialValue: ClientWorktreesModel(
             macName: "Fixture Mac", repository: repository,
@@ -166,40 +180,52 @@ struct LiveWorktreeListFixture: View {
     }
 
     var body: some View {
-        NavigationStack {
-            WorktreeSplitScreen(
-                model: sidebar, onPairAgain: {}, settings: { Text("Fixture settings") }
-            ) { id, name, _, sidebar in
-                WorktreeDiffScreen(
-                    worktreeName: name,
-                    model: ClientViewerModel(
-                        worktree: id, macName: "Fixture Mac", repository: repository,
-                        commentStore: FakeReviewCommentStore(), pasteboard: FakeReviewPasteboard(),
-                        highlighter: FakeSyntaxHighlighter(), copyingLogs: FakeDiagnosticLogsCopying(answering: .success(())),
-                        announcing: FakeDiffReadAnnouncing(),
-                        onViewedCountChanged: { id, count in sidebar.recordViewedCount(count, on: id) },
-                        longWait: .seconds(60)
-                    ),
-                    onPairAgain: {}
-                )
+        NavigationStack(path: $path) {
+            if opensFromMacList {
+                Text("Macs")
+                    .navigationDestination(for: Destination.self) { _ in worktrees }
+            } else {
+                worktrees
             }
-            .toolbar {
+        }
+        .preferredColorScheme(.light)
+    }
+
+    private var worktrees: some View {
+        WorktreeSplitScreen(
+            model: sidebar, onPairAgain: {}, settings: { Text("Fixture settings") }
+        ) { id, name, _, sidebar, onBackToWorktrees in
+            WorktreeDiffScreen(
+                worktreeName: name,
+                model: ClientViewerModel(
+                    worktree: id, macName: "Fixture Mac", repository: repository,
+                    commentStore: FakeReviewCommentStore(), pasteboard: FakeReviewPasteboard(),
+                    highlighter: FakeSyntaxHighlighter(), copyingLogs: FakeDiagnosticLogsCopying(answering: .success(())),
+                    announcing: FakeDiffReadAnnouncing(),
+                    onViewedCountChanged: { id, count in sidebar.recordViewedCount(count, on: id) },
+                    longWait: .seconds(60)
+                ),
+                onPairAgain: {},
+                onBackToWorktrees: onBackToWorktrees
+            )
+        }
+        .toolbar {
+            if !opensFromMacList {
                 ToolbarItem(placement: .bottomBar) {
                     Button("Change B") { repository.change(other) }
                         .accessibilityLabel("Change other worktree")
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack {
-                    Text("Live subscriptions")
-                        .accessibilityIdentifier("live-probe.subscriptions")
-                        .accessibilityValue(String(repository.subscriptionCount))
-                    ContextAnimationProbe().frame(height: 20)
-                }
-                .font(.caption)
-            }
         }
-        .preferredColorScheme(.light)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack {
+                Text("Live subscriptions")
+                    .accessibilityIdentifier("live-probe.subscriptions")
+                    .accessibilityValue(String(repository.subscriptionCount))
+                ContextAnimationProbe().frame(height: 20)
+            }
+            .font(.caption)
+        }
         .transaction { transaction in
             if ProcessInfo.processInfo.arguments.contains("disable-test-animations") {
                 transaction.disablesAnimations = true

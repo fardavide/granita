@@ -40,7 +40,7 @@ struct WorktreeSplitScreenSnapshotTests {
         // when - then
         assertScreenSnapshot(
             NavigationStack {
-            WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _ in
+            WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _, _ in
                     WorktreeDiffScreen(worktreeName: displayName, model: diff, onPairAgain: {})
                 }
             },
@@ -49,22 +49,8 @@ struct WorktreeSplitScreenSnapshotTests {
         )
     }
 
-    /// **The one thing a picture of the resting screen cannot say: that a chosen row still leads
-    /// somewhere.**
-    ///
-    /// A row is a value-based link, and a value-based link is silent when nothing declares a
-    /// destination for its value — which is how this app once shipped a list nobody could open. So
-    /// the worktree goes on the stack the composition root owns, and what comes back is whatever
-    /// the tap would have drawn.
-    ///
-    /// **This is the test that found the hole.** Written against the first build of this screen, it
-    /// came back on iPad as the system's yellow missing-destination placeholder: a split view keeps
-    /// the destinations declared inside its columns to itself, so the one the sidebar has declared
-    /// since it was written no longer reaches the stack around it. The screen now declares that
-    /// destination on both containers, and this is the half of the pair a baseline can reach.
-    ///
-    /// What it still cannot say is which container a *tap* hands the value to, because no test kind
-    /// that runs here can tap. Both lead to this screen, which is what makes that survivable.
+    /// Captures the worktree destination on the outer stack. The iPad UI test taps the sidebar
+    /// and checks the selection-driven detail beside it.
     @Test(arguments: SnapshotLayout.all)
     func `given a worktree was chosen when the split screen is rendered then its screen is reached`(
         layout: SnapshotLayout
@@ -78,7 +64,7 @@ struct WorktreeSplitScreenSnapshotTests {
         // when - then
         assertScreenSnapshot(
             NavigationStack(path: .constant(NavigationPath([chosen]))) {
-            WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _ in
+            WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _, _ in
                     WorktreeDiffScreen(worktreeName: displayName, model: diff, onPairAgain: {})
                 }
             },
@@ -114,7 +100,7 @@ struct WorktreeSplitScreenSnapshotTests {
         // when - then
         assertScreenSnapshot(
             NavigationStack(path: .constant(NavigationPath([chosen]))) {
-                WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _ in
+                WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _, _ in
                     WorktreeDiffScreen(worktreeName: displayName, model: diff, onPairAgain: {})
                 }
             },
@@ -148,7 +134,7 @@ struct WorktreeSplitScreenSnapshotTests {
         // when - then
         assertScreenSnapshot(
             NavigationStack(path: .constant(NavigationPath([removed]))) {
-            WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _ in
+                WorktreeSplitScreen(model: model, onPairAgain: {}, settings: { EmptyView() }) { _, displayName, _, _, _ in
                     WorktreeDiffScreen(worktreeName: displayName, model: diff, onPairAgain: {})
                 }
             },

@@ -14,14 +14,9 @@ import CoreDiffDomain
 /// **The whole screen, and on the iPad only one column of it.** Pairing routes here, so it is
 /// reached two ways: directly from the stack in a compact width, and as the sidebar of `§2`'s split
 /// view otherwise. `claimsRowTaps` tells this screen which one it is: in the first case it is the
-/// only container there is, so it declares the destination itself; in the second, `WorktreeSplitScreen`
-/// already declares the same destination on the split view and its detail column, and this screen
-/// declaring it a third time is what silently swallowed the tap — the nearest `navigationDestination`
-/// to a `NavigationLink` wins, and a sidebar column is not itself a stack, so the row had nowhere to
-/// push to and just sat there selected. A row whose destination is kept from the container that
-/// receives it is a row that does nothing, which is the defect this project shipped for eight
-/// releases; a row whose destination is claimed by a container that cannot show it is the same defect
-/// wearing a highlight.
+/// only container there is, so it declares the destination itself. In a split view the enclosing
+/// screen owns the selection and uses it to open the detail. A destination declared here would
+/// compete with that navigation and can leave the row highlighted with the detail still empty.
 ///
 /// **What a row opens is handed in rather than built here**, and that is the layer graph rather than
 /// a preference: the diff screen is another feature's `Presentation`, and a `Presentation` target
@@ -55,13 +50,8 @@ public struct WorktreeSidebarScreen<Opened: View>: View {
 
     /// Whether this screen should claim its rows' taps itself.
     ///
-    /// **False when this screen is a `NavigationSplitView` column, true everywhere else.** A row's
-    /// `NavigationLink` resolves against the *nearest* `navigationDestination` above it, and the
-    /// sidebar column of a split view is not itself a `NavigationStack` — so a destination declared
-    /// inside this screen intercepts the tap there and has nowhere to push it, which reads as a row
-    /// that only highlights. `WorktreeSplitScreen` already declares the same destination on the split
-    /// view and its detail column, which the tap reaches once this screen stops shadowing it. The
-    /// compact-width stack has no other container to declare it, so this screen still owns it there.
+    /// False in a split view, where the surrounding screen opens the selected worktree. True in
+    /// the compact-width stack, where this screen declares its own destination.
     private let claimsRowTaps: Bool
 
     public init(
@@ -118,7 +108,7 @@ public struct WorktreeSidebarScreen<Opened: View>: View {
                 onCopyLogs: { Task { await model.copyLogs() } },
                 onOpenSettings: onOpenSettings,
                 onOpenProjects: onOpenProjects,
-                selection: $selection,
+                selection: claimsRowTaps ? nil : $selection,
                 scanIssues: model.scanIssues,
                 scanAction: model.scanAction,
                 onRetryScan: { target in Task { await model.retryScan(target) } },

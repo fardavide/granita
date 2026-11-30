@@ -57,7 +57,7 @@ public struct WorktreeSidebarView: View {
     private let scanAction: WorktreeScanAction
     private let onRetryScan: (WorktreeScanTarget) -> Void
     private let onPreviewRepair: (WorktreeID) -> Void
-    @Binding private var selection: WorktreeID?
+    private let selection: Binding<WorktreeID?>?
 
     /// The rows whose directory is being taken off the Mac right now, dimmed and not operable until
     /// the answer arrives.
@@ -88,7 +88,7 @@ public struct WorktreeSidebarView: View {
         onCopyLogs: @escaping () -> Void,
         onOpenSettings: @escaping () -> Void,
         onOpenProjects: (() -> Void)? = nil,
-        selection: Binding<WorktreeID?> = .constant(nil),
+        selection: Binding<WorktreeID?>? = nil,
         scanIssues: [WorktreeScanIssue] = [],
         scanAction: WorktreeScanAction = .idle,
         onRetryScan: @escaping (WorktreeScanTarget) -> Void = { _ in },
@@ -122,7 +122,7 @@ public struct WorktreeSidebarView: View {
         self.scanAction = scanAction
         self.onRetryScan = onRetryScan
         self.onPreviewRepair = onPreviewRepair
-        _selection = selection
+        self.selection = selection
     }
 
     public var body: some View {
@@ -426,7 +426,7 @@ public struct WorktreeSidebarView: View {
         }
     }
 
-    private func list(_ listing: WorktreeListing, showsReceipt: Bool = true) -> some View {
+    @ViewBuilder private func list(_ listing: WorktreeListing, showsReceipt: Bool = true) -> some View {
         let rows = Group {
             if isRetryingRefresh {
                 Section {
@@ -481,7 +481,7 @@ public struct WorktreeSidebarView: View {
                             issue: issue, action: scanAction, now: now, onRetry: onRetryScan, onPreview: onPreviewRepair
                         )
                         #if os(macOS)
-                        if case .worktree(let id) = issue.target, id == selection {
+                        if case .worktree(let id) = issue.target, id == selection?.wrappedValue {
                             notice.tag(id)
                         } else {
                             notice
@@ -499,13 +499,13 @@ public struct WorktreeSidebarView: View {
                 }
             }
         }
-        #if os(macOS)
-        return List(selection: $selection) { rows }
-            .refreshable { await onRefresh() }
-        #else
-        return List { rows }
-            .refreshable { await onRefresh() }
-        #endif
+        if let selection {
+            List(selection: selection) { rows }
+                .refreshable { await onRefresh() }
+        } else {
+            List { rows }
+                .refreshable { await onRefresh() }
+        }
     }
 
     private var refreshNotice: some View {

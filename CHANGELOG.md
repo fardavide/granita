@@ -7,6 +7,10 @@ The version lives in one place — `MARKETING_VERSION` in `project.yml` — and 
 entry here in the same pull request. Merging to `main` publishes the phone app to TestFlight; the Mac
 app also runs locally with `make run-mac`.
 
+### 0.26.4 — 2026-11-30
+
+- **Open worktrees from the iPad sidebar.** Tapping a worktree opens its diff in the detail pane beside the list.
+
 ### 0.26.3 — 2026-11-27
 
 - **Keep syntax colours across collapsed context.** Hidden lines are included when highlighting a diff, so a comment that ends between hunks no longer colours the code that follows as a comment.
