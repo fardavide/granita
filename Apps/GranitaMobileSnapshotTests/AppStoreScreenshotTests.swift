@@ -150,7 +150,7 @@ struct AppStoreScreenshotTests {
             await list.load()
             root = AnyView(NavigationStack {
                 WorktreeSplitScreen(model: list, onPairAgain: {}, settings: { EmptyView() }) {
-                    _, name, _, _ in
+                    _, name, _, _, _ in
                     WorktreeDiffScreen(worktreeName: name, model: diff, onPairAgain: {})
                 }
             })

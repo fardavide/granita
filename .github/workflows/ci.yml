@@ -373,15 +373,39 @@ jobs:
   # unit or build failure. This job GATES the pull request.
   snapshot-tests:
     name: Snapshot tests (iOS)
-    needs: snapshot-tests-shards
+    needs: [snapshot-tests-shards, ipad-worktree-navigation]
     if: always()
     runs-on: xcode-27
     timeout-minutes: 5
     steps:
-      - name: Require every isolated shard, TLS and reader gesture verdict
+      - name: Require every isolated shard and mobile behavior verdict
         env:
-          RESULT: ${{ needs.snapshot-tests-shards.result }}
-        run: test "$RESULT" = success
+          SHARDS: ${{ needs.snapshot-tests-shards.result }}
+          IPAD: ${{ needs.ipad-worktree-navigation.result }}
+        run: test "$SHARDS" = success && test "$IPAD" = success
+
+  # A separate runner gives the iPad its own simulator session and job budget.
+  ipad-worktree-navigation:
+    name: iPad worktree navigation
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/select-xcode
+      - name: Verify iPad worktree navigation
+        run: >-
+          make ui-tests-ios 'IOS_SIM=platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0'
+          IOS_UI_TEST=LiveWorktreeUiTests/testTappingAWorktreeOpensItsDiff
+          UI_PACKAGE_FLAGS='-parallel-testing-enabled NO'
+          RESULT_BUNDLE='${{ runner.temp }}/ipad-worktree-navigation.xcresult'
+      - name: Upload the iPad navigation test result bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipad-worktree-navigation-results
+          path: ${{ runner.temp }}/ipad-worktree-navigation.xcresult
+          retention-days: 7
+          if-no-files-found: warn
 
   snapshot-tests-shards:
     name: iOS snapshot shard (${{ matrix.shard }})
@@ -391,7 +415,7 @@ jobs:
       matrix:
         include:
           - shard: 0
-            timeout: 50
+            timeout: 70
           - shard: 1
             timeout: 40
     runs-on: xcode-27

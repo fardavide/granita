@@ -21,6 +21,8 @@ struct GranitaMobileUiTestHostApp: App {
         WindowGroup {
             if ProcessInfo.processInfo.arguments.contains("worktree-repair") {
                 WorktreeRepairFixture()
+            } else if ProcessInfo.processInfo.arguments.contains("open-worktree-from-sidebar") {
+                LiveWorktreeListFixture(opensFromMacList: true)
             } else if ProcessInfo.processInfo.arguments.contains("live-list") {
                 LiveWorktreeListFixture()
             } else if ProcessInfo.processInfo.arguments.contains("live-sidebar") {

@@ -4,6 +4,45 @@ import XCTest
 /// XCUIApplication requires the native XCTest UI runner.
 final class LiveWorktreeUiTests: XCTestCase {
     @MainActor
+    func testTappingAWorktreeOpensItsDiff() {
+        // given
+        continueAfterFailure = false
+        let isIPad = UIDevice.current.userInterfaceIdiom == .pad
+        let device = XCUIDevice.shared
+        let originalOrientation = device.orientation
+        if isIPad { device.orientation = .landscapeLeft }
+        let app = XCUIApplication()
+        app.launchArguments = ["open-worktree-from-sidebar", "disable-test-animations"]
+        app.launch()
+        defer {
+            app.terminate()
+            if isIPad { device.orientation = originalOrientation }
+        }
+        let animations = app.staticTexts["context-probe.animations"]
+        XCTAssertTrue(animations.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(animations.value as? String, "UIKit=false;SwiftUI=true", app.debugDescription)
+        let choice = app.staticTexts["Choose a worktree"]
+        if isIPad { XCTAssertTrue(choice.waitForExistence(timeout: 15), app.debugDescription) }
+        let sidebar = app.collectionViews["Sidebar"]
+        let worktree = (isIPad ? sidebar.staticTexts : app.staticTexts)["Review A"]
+        XCTAssertTrue(worktree.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(worktree.isHittable, app.debugDescription)
+
+        // when
+        worktree.tap()
+
+        // then
+        let code = app.staticTexts["review revision 2"]
+        XCTAssertTrue(code.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(code.isHittable, app.debugDescription)
+        if isIPad {
+            XCTAssertGreaterThan(code.frame.minX, sidebar.frame.maxX, app.debugDescription)
+            XCTAssertTrue(worktree.isHittable, app.debugDescription)
+            XCTAssertFalse(choice.isHittable, app.debugDescription)
+        }
+    }
+
+    @MainActor
     func testRepairConfirmsTheListedRegistrationsAndKeepsTheHealthyWorktree() {
         // given
         continueAfterFailure = false

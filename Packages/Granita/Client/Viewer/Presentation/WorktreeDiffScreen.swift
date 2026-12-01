@@ -41,9 +41,8 @@ public struct WorktreeDiffScreen: View {
     private let onPairAgain: () -> Void
     private let onBackToWorktrees: (() -> Void)?
 
-    /// What *Back to Worktrees* does. The system's own pop rather than a closure, because this
-    /// screen is pushed on a stack in both layouts — the phone's spine and, on the iPad, the detail
-    /// column's own stack.
+    /// Returns to the worktree list when the diff was pushed. Split readers clear their selection
+    /// through `onBackToWorktrees` instead.
     @Environment(\.dismiss) private var dismiss
 
     #if !os(macOS)
