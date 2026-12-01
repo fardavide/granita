@@ -48,6 +48,7 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
 
     public init(
         model: ClientWorktreesModel,
+        initiallySelectedWorktree: WorktreeID? = nil,
         onPairAgain: @escaping () -> Void,
         @ViewBuilder settings: @escaping () -> Settings,
         @ViewBuilder opening: @escaping (
@@ -64,6 +65,7 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
         // model. The sidebar and the discovery screen pin for the milder version of the same
         // reason.
         _model = State(initialValue: model)
+        _selectedWorktree = State(initialValue: initiallySelectedWorktree)
         self.opening = opening
         self.onPairAgain = onPairAgain
         self.settings = settings
@@ -89,10 +91,9 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
             WorktreeSidebarScreen(
                 model: model,
                 onPairAgain: onPairAgain,
-                onOpenSettings: { isShowingSettings = true }
-            ) { worktree, name, project, model in
-                opening(worktree, name, project, model, nil)
-            }
+                onOpenSettings: { isShowingSettings = true },
+                opening: openInStack
+            )
         } else {
             twoColumns
         }
@@ -106,10 +107,9 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
                 claimsRowTaps: false,
                 onPairAgain: onPairAgain,
                 onOpenSettings: { isShowingSettings = true },
-                selection: $selectedWorktree
-            ) { worktree, name, project, model in
-                opening(worktree, name, project, model, nil)
-            }
+                selection: $selectedWorktree,
+                opening: openInStack
+            )
                 .navigationSplitViewColumnWidth(WorktreeSidebarView.widthInASplitView)
                 // The stock sidebar chrome — translucent material, vibrant selection — rather than
                 // the plain list style `List` defaults to. Scoped to this column only, so the
@@ -130,6 +130,10 @@ public struct WorktreeSplitScreen<Opened: View, Settings: View>: View {
         .navigationDestination(for: WorktreeID.self) { worktree in
             openedWorktree(worktree, onBackToWorktrees: nil)
         }
+    }
+
+    private func openInStack(_ worktree: WorktreeID, name: String, project: String, model: ClientWorktreesModel) -> Opened {
+        opening(worktree, name, project, model, nil)
     }
 
     private func openedWorktree(_ worktree: WorktreeID, onBackToWorktrees: (() -> Void)?) -> some View {

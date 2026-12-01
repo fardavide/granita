@@ -49,6 +49,33 @@ struct WorktreeSplitScreenSnapshotTests {
         )
     }
 
+    @Test(arguments: [SnapshotLayout.iPadLight, .iPadDark])
+    func selectedWorktreeDetail(layout: SnapshotLayout) async throws {
+        // given
+        let model = aLoadableModel()
+        await model.load()
+        let diff = await aLoadedViewerModel(of: Array(aChangeSetPartlyArrived.prefix(1)), in: layout)
+        let chosen = try #require(aBusyMac.first).id
+
+        // when - then
+        assertScreenSnapshot(
+            NavigationStack {
+                WorktreeSplitScreen(
+                    model: model,
+                    initiallySelectedWorktree: chosen,
+                    onPairAgain: {},
+                    settings: { EmptyView() }
+                ) { _, displayName, _, _, onBackToWorktrees in
+                    WorktreeDiffScreen(
+                        worktreeName: displayName, model: diff, onPairAgain: {}, onBackToWorktrees: onBackToWorktrees
+                    )
+                }
+            },
+            layout: layout,
+            named: "selected-worktree-detail"
+        )
+    }
+
     /// Captures the worktree destination on the outer stack. The iPad UI test taps the sidebar
     /// and checks the selection-driven detail beside it.
     @Test(arguments: SnapshotLayout.all)
