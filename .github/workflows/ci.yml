@@ -391,7 +391,8 @@ jobs:
       matrix:
         include:
           - shard: 0
-            timeout: 50
+            # Snapshots, TLS, and the phone gestures can fill 50 minutes before the iPad boots.
+            timeout: 70
           - shard: 1
             timeout: 40
     runs-on: xcode-27
