@@ -282,9 +282,7 @@ public struct WorktreeDiffScreen: View {
 
     /// Which sheet is up, and the presentation each one needs.
     ///
-    /// **The composer keeps the diff live behind it and the review does not**, which is design §7.2
-    /// and §7.6 disagreeing on purpose: a composer is a drawer over the thing being commented on, and
-    /// the review is a destination where the diff has stopped being the subject.
+    /// The composer keeps the diff visible for context. The review is a separate destination.
     @ViewBuilder private func presented(_ sheet: ViewerSheet) -> some View {
         switch sheet {
         case .selector:
@@ -314,7 +312,13 @@ public struct WorktreeDiffScreen: View {
                 // One height, because the keyboard has already decided it. A reader dragging a
                 // composer taller is a reader hiding the code it is about.
                 .presentationDetents([.height(CommentComposerView.detentHeight)])
-                .presentationBackgroundInteraction(.enabled(upThrough: .height(CommentComposerView.detentHeight)))
+                // In regular width, an interactive background prevents the comment field from
+                // taking keyboard focus. Compact sheets still allow scrolling behind the composer.
+                .presentationBackgroundInteraction(
+                    horizontalSizeClass == .regular
+                        ? .disabled
+                        : .enabled(upThrough: .height(CommentComposerView.detentHeight))
+                )
                 #else
                 .frame(minWidth: 400, minHeight: 360)
                 #endif

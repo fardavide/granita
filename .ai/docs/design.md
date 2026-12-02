@@ -2076,10 +2076,12 @@ Three rules the held state obeys:
 > horizontal scroll whose trailing 26pt is masked, so a tap there competes with the pan. Cancel and a
 > second tap are the two ways out.
 
-### §7.2 — The composer is a sheet at one detent, over a diff that keeps scrolling
+### §7.2 — The composer is a sheet at one detent over the diff
 
-One custom 300pt detent with background interaction enabled up through it. No dimming, no `.large`,
-and no drag to resize — the keyboard has already decided the height.
+One custom 300pt detent, with no `.large` or drag to resize. In compact width the diff keeps
+scrolling behind it. In regular width the system dims the diff and pauses interaction while the
+composer is open so its field can take keyboard focus. See
+[0276](decisions/0276-let-the-ipad-comment-sheet-take-keyboard-focus.md).
 
 **Opening the composer dismisses the file selector, and closing it does not bring it back.** One is a
 list of places to go and the other is a keyboard, so they are mutually exclusive; the reader asked for
