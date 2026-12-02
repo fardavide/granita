@@ -2327,13 +2327,9 @@ the only place the count lives there — and that toolbar does not hide.
 > **The third column was promised to focus mode** by `SPEC.md` §10 and §5 of this document. Recorded
 > as an override: focus mode is unbuilt, and a real three-column split view was already refused here.
 
-### What no baseline can reach
+### How the presentation is tested
 
-A hosted view presents a sheet into its own window and the raster excludes it, so **the 300pt detent,
-the grabber and the background interaction are not photographable at all** — the composer and the
-review are rendered directly in their own suites instead, which holds their contents and not their
-presentation.
-
-And the aim itself. A snapshot renders a gutter and never touches one, so *does a tap on 18pt of strip
-open the composer on the row the reader meant* is a question for a thumb. It is this feature's whole
-premise.
+Whole-window snapshots show the inline comment sheet at its 300pt detent, with the diff undimmed
+at compact width and dimmed at regular width. Separate snapshots cover the composer and review
+contents. The iPad behavior test taps the gutter and editor, then checks that the software keyboard
+appears and the editor receives typed text.

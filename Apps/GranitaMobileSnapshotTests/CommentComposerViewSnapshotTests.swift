@@ -5,11 +5,8 @@ import Testing
 
 /// Design §7.2's composer, in the three states a reader can land in.
 ///
-/// **Rendered directly rather than through the sheet that presents it**, and that is a limit worth
-/// stating: a hosted view presents a sheet into its own window and the raster does not include it, so
-/// the 300pt detent, the grabber and the background interaction are not photographable at all. What
-/// these hold is the composer's own contents — which is the half that can be wrong in a way a reader
-/// would notice.
+/// These render the composer's contents directly. Worktree diff snapshots cover the presentation
+/// over the diff at compact and regular widths.
 ///
 /// Main-actor isolated, and it must be: rendering touches UIKit view properties, and doing that off
 /// the main actor traps in a way that restarts the test host and reports "0 tests passed".
