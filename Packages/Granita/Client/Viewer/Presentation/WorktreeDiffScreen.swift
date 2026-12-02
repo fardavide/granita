@@ -638,7 +638,7 @@ public struct WorktreeDiffScreen: View {
                 Button {
                     isSelectorColumnOpen.toggle()
                 } label: {
-                    Image(systemName: "sidebar.leading")
+                    Image(systemName: "list.bullet")
                 }
                 .accessibilityLabel(isSelectorColumnOpen ? "Hide the file list" : "Show the file list")
             }

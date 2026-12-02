@@ -1444,6 +1444,9 @@ on iPhone — one code path, two presentations, and the tree view itself is iden
 column is where focus mode lives, reached by selecting a file in column two rather than by tapping a
 header.
 
+The file list toggle uses a bulleted list symbol. The system sidebar symbol controls the worktrees
+column, so the two controls can be told apart even when both sit beside the diff.
+
 *Should feel like* a review tool. The phone version should feel like the same tool, carried.
 
 ### A picture diffs as two pictures, and the detail is one tap away
