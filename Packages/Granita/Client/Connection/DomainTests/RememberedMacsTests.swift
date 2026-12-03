@@ -156,6 +156,21 @@ struct RememberedMacsTests {
     }
 
     @Test
+    func `given a transport reports its route when a prepared list is read then the route reaches the reader`() async throws {
+        // given
+        let scenario = Scenario(remembering: [theMacTheReaderTapped.id: aRememberedMac])
+        await scenario.mac.reportWorktreeReadStages([.reading(.unknown), .reading(.local)])
+
+        // when
+        _ = try await scenario.sut.readWorktrees(inProject: nil, refreshing: false, reporting: { stage in
+            await scenario.progress.record(stage)
+        })
+
+        // then
+        #expect(await scenario.progress.stages == [.reading(.local)])
+    }
+
+    @Test
     func `given a remembered Mac when a scan is retried then the selected project and its refreshed rows are forwarded`() async throws {
         // given
         let scenario = Scenario(remembering: [theMacTheReaderTapped.id: aRememberedMac])
@@ -531,6 +546,18 @@ struct RememberedMacsTests {
     }
 
     @Test
+    func `given a remembered Mac when the review is cleared then the request reaches that worktree`() async throws {
+        // given
+        let scenario = Scenario(remembering: [theMacTheReaderTapped.id: aRememberedMac])
+
+        // when
+        try await scenario.sut.putReview([], in: aWorktree.id)
+
+        // then
+        #expect(await scenario.mac.asked == [.putReview(aWorktree.id)])
+    }
+
+    @Test
     func `given a Mac that refuses when the review is sent then the pairing is forgotten too`(
     ) async {
         // given — the review's routes go through the same wrapper as everything else, which is the
@@ -561,6 +588,13 @@ struct RememberedMacsTests {
         #expect(reader.cachedReviewSettings == settings)
     }
 
+    @Test
+    func `given a repository without a shared settings cache when asked for cached settings then it returns none`() {
+        let scenario = Scenario()
+
+        #expect(scenario.mac.cachedReviewSettings == nil)
+    }
+
     @Test(.timeLimit(.minutes(1)), arguments: [false, true])
     func `given overlapping settings reads when both return then the later read supplies the opening line`(
         newerFinishesFirst: Bool
@@ -586,6 +620,26 @@ struct RememberedMacsTests {
             await scenario.mac.answerReviewSettingsRead(at: 0, with: edited)
             _ = try await newer.value
         }
+
+        // then
+        #expect(scenario.sut.cachedReviewSettings == edited)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `given a settings refresh is in flight when an opening line is saved then the cache keeps the saved line`() async throws {
+        // given
+        let scenario = Scenario(remembering: [theMacTheReaderTapped.id: aRememberedMac])
+        await scenario.mac.holdReviewSettingsReads()
+        let refresh = Task { try await scenario.sut.reviewSettings() }
+        await scenario.mac.waitForReviewSettingsReads(1)
+
+        // when
+        let edited = ReviewSettings(openingLine: "Check the changes below.", identifier: .numbers)
+        _ = try await scenario.sut.updateReviewSettings(
+            ReviewSettingsPatch(openingLine: .some(edited.openingLine), identifier: edited.identifier)
+        )
+        await scenario.mac.answerReviewSettingsRead(at: 0, with: .unset)
+        _ = try await refresh.value
 
         // then
         #expect(scenario.sut.cachedReviewSettings == edited)
@@ -1092,6 +1146,7 @@ private actor FakeMacBehindAPairing: GranitaRepository {
     private let suspendingWorktreeReads: Bool
     private let suspendedWorktreeRead: AsyncStream<Void>
     private let suspendedWorktreeReadContinuation: AsyncStream<Void>.Continuation
+    private var worktreeReadStages: [WorktreeReadStage] = [.reading(.unknown)]
     private var holdsReviewSettingsReads = false
     private var suspendedReviewSettingsReads: [AsyncStream<ReviewSettings>.Continuation] = []
 
@@ -1124,8 +1179,14 @@ private actor FakeMacBehindAPairing: GranitaRepository {
         reporting progress: @escaping @Sendable (WorktreeReadStage) async -> Void
     ) async throws(ApiFailure) -> WorktreeRead {
         try note(.readWorktrees(project, refreshing))
-        await progress(.reading(.unknown))
+        for stage in worktreeReadStages {
+            await progress(stage)
+        }
         return .prepared(WorktreeSnapshot(worktrees: [aWorktree], scannedAt: Date(timeIntervalSince1970: 1_700_000_000)))
+    }
+
+    func reportWorktreeReadStages(_ stages: [WorktreeReadStage]) {
+        worktreeReadStages = stages
     }
 
     func refreshWorktrees(inProject project: ProjectID?) async throws(ApiFailure) -> [Worktree] {
@@ -1266,7 +1327,7 @@ private actor FakeMacBehindAPairing: GranitaRepository {
         _ patch: ReviewSettingsPatch
     ) async throws(ApiFailure) -> ReviewSettings {
         try note(.updateReviewSettings)
-        return .unset
+        return ReviewSettings(openingLine: patch.openingLine ?? nil, identifier: patch.identifier ?? .letters)
     }
 
     private func note(_ request: MacRequest) throws(ApiFailure) {
