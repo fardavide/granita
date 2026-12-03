@@ -382,6 +382,27 @@ struct ClientViewerCommentsTests {
         #expect(scenario.sut.feedback(note: nil).hasPrefix("Please address these.\n\n---\n\n1. Sources/File0.swift:2"))
     }
 
+    @Test
+    func `given Settings has read the opening line when a review is copied before its refresh then the copy uses that line`() async throws {
+        // given
+        let scenario = Scenario(settings: ReviewSettings(openingLine: "Please address these.", identifier: .letters))
+        _ = try await scenario.repository.reviewSettings()
+        await scenario.load()
+        scenario.sut.comment(
+            on: FileID(rawValue: "file-0"),
+            from: DiffLinePosition(oldNumber: nil, newNumber: 2),
+            to: DiffLinePosition(oldNumber: nil, newNumber: 2),
+            saying: "One thing."
+        )
+
+        // when
+        scenario.sut.showReview()
+        scenario.sut.copyReview()
+
+        // then
+        #expect(scenario.pasteboard.copied?.hasPrefix("Please address these.\n\n---\n\nA. Sources/File0.swift:2") == true)
+    }
+
     // MARK: - The Mac's copy
 
     @Test

@@ -1120,16 +1120,7 @@ public final class ClientViewerModel {
         ReviewedComment.listing(of: comments, against: entries)
     }
 
-    /// The review as the one piece of text that goes back to the agent.
-    ///
-    /// `note` absent is the *Skip* the flow offers, and the document leaves nothing standing in for
-    /// it.
-    /// What this phone last read from the Mac, or what it is queuing to send there.
-    ///
-    /// **Held rather than fetched at export time.** The copy is the one act in this feature that must
-    /// never wait for a network: a review that was never pushed and gets pasted anyway is a complete
-    /// review in the reader's hand, so the document is built from whatever this device currently
-    /// believes the settings are.
+    /// What this viewer last read from the Mac, also observed by the review preview.
     public private(set) var reviewSettings: ReviewSettings = .unset
 
     /// The Mac this worktree is being read from, for the one sentence that names it.
@@ -1171,8 +1162,14 @@ public final class ClientViewerModel {
         reviewSettings = settings
     }
 
+    /// Formats the preview and clipboard text without waiting for the Mac.
     public func feedback(note: String?) -> String {
-        ReviewFeedback.document(note: note, settings: reviewSettings, comments: reviewed)
+        let lastRead = reviewSettings
+        return ReviewFeedback.document(
+            note: note,
+            settings: repository.cachedReviewSettings ?? lastRead,
+            comments: reviewed
+        )
     }
 
     /// One batch, with the answers spliced back into the files that asked for them.

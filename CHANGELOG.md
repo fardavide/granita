@@ -7,6 +7,11 @@ The version lives in one place — `MARKETING_VERSION` in `project.yml` — and 
 entry here in the same pull request. Merging to `main` publishes the phone app to TestFlight; the Mac
 app also runs locally with `make run-mac`.
 
+### 0.26.6 — 2026-12-03
+
+- **Keep your saved opening line when copying a review.** Granita reads Review settings when you open
+  a diff and can reuse the last line it received from your Mac while a refresh is underway.
+
 ### 0.26.5 — 2026-12-02
 
 - **Type inline review comments on iPad.** Tapping the comment field opens the software keyboard.

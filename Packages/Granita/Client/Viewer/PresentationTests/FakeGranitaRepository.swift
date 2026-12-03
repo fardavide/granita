@@ -85,6 +85,7 @@ final class FakeGranitaRepository: GranitaRepository {
 
     /// What this Mac holds for the shape of every exported review.
     private let settings: Mutex<Result<ReviewSettings, ApiFailure>>
+    private let knownSettings = Mutex<ReviewSettings?>(nil)
     private let liveUpdates: [WorktreeUpdate]
 
     private let batches = Mutex<[[FileID]]>([])
@@ -278,7 +279,13 @@ final class FakeGranitaRepository: GranitaRepository {
         if let viewedFailure { throw viewedFailure }
     }
 
-    func reviewSettings() async throws(ApiFailure) -> ReviewSettings { try settings.withLock { $0 }.get() }
+    var cachedReviewSettings: ReviewSettings? { knownSettings.withLock { $0 } }
+
+    func reviewSettings() async throws(ApiFailure) -> ReviewSettings {
+        let answer = try settings.withLock { $0 }.get()
+        knownSettings.withLock { $0 = answer }
+        return answer
+    }
 
     // The review goes through `ReviewCommentStore` rather than through the model's repository, and
     // the settings are only ever written from the settings screen, so these exist for conformance.

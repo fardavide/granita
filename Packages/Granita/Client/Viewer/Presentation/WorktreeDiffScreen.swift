@@ -188,6 +188,7 @@ public struct WorktreeDiffScreen: View {
                 Text("The file changed while you were writing, so the comment was not saved.")
             }
             .task(id: scenePhase) { await model.followUpdates(active: scenePhase == .active) }
+            .task { await model.loadReviewSettings() }
             // **Keyed on both, and `initial: true` so the first render reports rather than assumes.**
             // The model starts on light at the phone's 11pt because nothing else is knowable before a
             // view exists; this is where an iPad at 12pt and a screen already in dark mode say so.
@@ -579,11 +580,8 @@ public struct WorktreeDiffScreen: View {
             onClear: { model.clearComments() },
             onDelete: { anchor in model.removeComment(anchor) }
         )
-        // **Asked every time the review opens rather than once with the diff**, because the settings
-        // sheet is presented over this screen on the iPad and dismissing it re-runs nothing here, and
-        // a second device's comments are looked for at the moment the reader goes looking. For as
-        // long as nothing called either, the copy began with the built-in line whatever the reader
-        // had saved, and no review ever left the phone.
+        // Refresh on each opening because Settings can sit over the iPad diff, and dismissing it
+        // does not restart the diff's initial read.
         .task {
             await model.loadReviewSettings()
             await model.syncReview()
