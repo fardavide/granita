@@ -67,9 +67,9 @@ Deleting a worktree is the one thing the phone changes on the Mac. Names and pin
 
 ### What's new
 
+- **0.26.6** — keep your saved opening line when copying a review.
 - **0.26.5** — type inline review comments with the iPad software keyboard.
 - **0.26.4** — open a worktree’s diff from the iPad sidebar.
-- **0.26.3** — keep syntax colours when comments end in collapsed diff context.
 
 [Every release](CHANGELOG.md).
 

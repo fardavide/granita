@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 import CoreApiDomain
 import CoreDiffDomain
@@ -32,6 +33,9 @@ public actor RememberedMacs {
     private let healthOf: @Sendable (ServerAddress, SpkiFingerprint) async -> HealthResponse?
 
     private var reached: [BonjourInstanceName: ReachedMac] = [:]
+
+    /// Settings outlive a worktree and a connection route. Copy reads them synchronously.
+    private nonisolated let reviewSettingsCache = Mutex<[BonjourInstanceName: CachedReviewSettings]>([:])
 
     /// Macs already backfilled this run, so a Mac with genuinely no addresses is asked once rather
     /// than on every reconnection.
@@ -198,6 +202,34 @@ public actor RememberedMacs {
         reached[mac] = nil
     }
 
+    nonisolated func cachedReviewSettings(for mac: BonjourInstanceName) -> ReviewSettings? {
+        reviewSettingsCache.withLock { $0[mac]?.settings }
+    }
+
+    func reviewSettings(for server: DiscoveredServer) async throws(ApiFailure) -> ReviewSettings {
+        let startedAt = ContinuousClock.now
+        let settings = try await connection(to: server).reviewSettings()
+        return reviewSettingsCache.withLock { cache in
+            if let current = cache[server.id], current.effectiveAt > startedAt {
+                return current.settings
+            }
+            cache[server.id] = CachedReviewSettings(settings: settings, effectiveAt: startedAt)
+            return settings
+        }
+    }
+
+    func updateReviewSettings(
+        _ patch: ReviewSettingsPatch,
+        for server: DiscoveredServer
+    ) async throws(ApiFailure) -> ReviewSettings {
+        let settings = try await connection(to: server).updateReviewSettings(patch)
+        // A read already in flight can carry the value from before this successful write.
+        reviewSettingsCache.withLock {
+            $0[server.id] = CachedReviewSettings(settings: settings, effectiveAt: .now)
+        }
+        return settings
+    }
+
     /// Forgets a Mac entirely, because it no longer honours what this phone holds.
     ///
     /// **Silent on failure, and the failure is survivable.** A Keychain that will not delete leaves a
@@ -205,6 +237,7 @@ public actor RememberedMacs {
     /// load — the state the reader is in anyway, and one more tap away from the same place.
     func forget(_ mac: BonjourInstanceName) async {
         reached[mac] = nil
+        reviewSettingsCache.withLock { $0[mac] = nil }
         try? await store.forget(mac)
     }
 
@@ -212,6 +245,11 @@ public actor RememberedMacs {
         let mac: PairedMac
         let repository: any GranitaRepository
         let route: WorktreeConnectionRoute
+    }
+
+    private struct CachedReviewSettings: Sendable {
+        let settings: ReviewSettings
+        let effectiveAt: ContinuousClock.Instant
     }
 }
 
@@ -453,17 +491,19 @@ public struct RememberedMacRepository: GranitaRepository {
 
     public func reviewSettings() async throws(ApiFailure) -> ReviewSettings {
         do {
-            return try await macs.connection(to: server).reviewSettings()
+            return try await macs.reviewSettings(for: server)
         } catch {
             throw await noted(error)
         }
     }
 
+    public var cachedReviewSettings: ReviewSettings? { macs.cachedReviewSettings(for: server.id) }
+
     public func updateReviewSettings(
         _ patch: ReviewSettingsPatch
     ) async throws(ApiFailure) -> ReviewSettings {
         do {
-            return try await macs.connection(to: server).updateReviewSettings(patch)
+            return try await macs.updateReviewSettings(patch, for: server)
         } catch {
             throw await noted(error)
         }

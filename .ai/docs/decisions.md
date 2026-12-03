@@ -295,3 +295,4 @@ read whole:
 - [0274](decisions/0274-highlight-diffs-with-hidden-context.md) Eligible diffs carry complete source for highlighting across hidden context, assembled from the working copy already read for line counts and the reverse patch.
 - [0275](decisions/0275-open-ipad-worktrees-from-sidebar-selection.md) The iPad detail follows the sidebar selection directly, and Back to Worktrees clears it. A native tap verifies the chosen diff beside the sidebar.
 - [0276](decisions/0276-let-the-ipad-comment-sheet-take-keyboard-focus.md) The inline composer takes keyboard focus in regular width by pausing interaction with the diff behind its sheet.
+- [0277](decisions/0277-reuse-saved-review-settings-when-copying.md) Read review settings alongside the diff and retain the last successful response per paired Mac so copying can use it immediately.

@@ -153,6 +153,9 @@ public protocol GranitaRepository: Sendable {
     /// that as "this Mac cannot store them" and keeps using its own.
     func reviewSettings() async throws(ApiFailure) -> ReviewSettings
 
+    /// Settings already received from this Mac, available immediately during a refresh.
+    var cachedReviewSettings: ReviewSettings? { get }
+
     /// Changes only the settings named, using the presence-versus-null idiom the worktree patch
     /// already uses — so a queued edit cannot overwrite a field this phone never read.
     func updateReviewSettings(
@@ -178,6 +181,8 @@ public struct ReviewSettingsPatch: Hashable, Sendable {
 }
 
 extension GranitaRepository {
+
+    public var cachedReviewSettings: ReviewSettings? { nil }
 
     public func readWorktrees(
         inProject project: ProjectID?,

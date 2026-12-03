@@ -549,6 +549,49 @@ struct RememberedMacsTests {
     }
 
     @Test
+    func `given a Mac answered review settings when another reader opens then it has that answer immediately`() async throws {
+        // given
+        let scenario = Scenario(remembering: [theMacTheReaderTapped.id: aRememberedMac])
+        let settings = try await scenario.sut.reviewSettings()
+
+        // when
+        let reader = RememberedMacRepository(reading: theMacTheReaderTapped, through: scenario.rememberedMacs)
+
+        // then
+        #expect(reader.cachedReviewSettings == settings)
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+    func `given overlapping settings reads when both return then the later read supplies the opening line`(
+        newerFinishesFirst: Bool
+    ) async throws {
+        // given
+        let scenario = Scenario(remembering: [theMacTheReaderTapped.id: aRememberedMac])
+        await scenario.mac.holdReviewSettingsReads()
+        let older = Task { try await scenario.sut.reviewSettings() }
+        await scenario.mac.waitForReviewSettingsReads(1)
+        let newer = Task { try await scenario.sut.reviewSettings() }
+        await scenario.mac.waitForReviewSettingsReads(2)
+
+        // when
+        let edited = ReviewSettings(openingLine: "Check the changes below.", identifier: .letters)
+        if newerFinishesFirst {
+            await scenario.mac.answerReviewSettingsRead(at: 1, with: edited)
+            _ = try await newer.value
+            await scenario.mac.answerReviewSettingsRead(at: 0, with: .unset)
+            _ = try await older.value
+        } else {
+            await scenario.mac.answerReviewSettingsRead(at: 0, with: .unset)
+            _ = try await older.value
+            await scenario.mac.answerReviewSettingsRead(at: 0, with: edited)
+            _ = try await newer.value
+        }
+
+        // then
+        #expect(scenario.sut.cachedReviewSettings == edited)
+    }
+
+    @Test
     func `given a Mac that refuses when its review settings are read then the pairing is forgotten`(
     ) async {
         // given — a revoked token refuses the settings route as readily as the worktree list, and a
@@ -1049,6 +1092,8 @@ private actor FakeMacBehindAPairing: GranitaRepository {
     private let suspendingWorktreeReads: Bool
     private let suspendedWorktreeRead: AsyncStream<Void>
     private let suspendedWorktreeReadContinuation: AsyncStream<Void>.Continuation
+    private var holdsReviewSettingsReads = false
+    private var suspendedReviewSettingsReads: [AsyncStream<ReviewSettings>.Continuation] = []
 
     init(answering: ApiFailure?, sendingUpdate liveUpdate: WorktreeUpdate?, suspendingWorktreeReads: Bool = false) {
         self.answering = answering
@@ -1193,7 +1238,28 @@ private actor FakeMacBehindAPairing: GranitaRepository {
 
     func reviewSettings() async throws(ApiFailure) -> ReviewSettings {
         try note(.reviewSettings)
-        return .unset
+        guard holdsReviewSettingsReads else { return .unset }
+        let (stream, continuation) = AsyncStream<ReviewSettings>.makeStream()
+        suspendedReviewSettingsReads.append(continuation)
+        var answers = stream.makeAsyncIterator()
+        guard let answer = await answers.next() else { throw .cancelled }
+        return answer
+    }
+
+    func holdReviewSettingsReads() {
+        holdsReviewSettingsReads = true
+    }
+
+    func waitForReviewSettingsReads(_ count: Int) async {
+        while suspendedReviewSettingsReads.count < count && !Task.isCancelled {
+            await Task.yield()
+        }
+    }
+
+    func answerReviewSettingsRead(at index: Int, with settings: ReviewSettings) {
+        let continuation = suspendedReviewSettingsReads.remove(at: index)
+        continuation.yield(settings)
+        continuation.finish()
     }
 
     func updateReviewSettings(
