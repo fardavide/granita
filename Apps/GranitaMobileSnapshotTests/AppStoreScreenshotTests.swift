@@ -164,7 +164,7 @@ struct AppStoreScreenshotTests {
             \.sideBySide,
             SideBySideSetting(isOn: device == .iPad && scene == .diff, choose: { _ in })
         )
-        return try captureStoreScreen(screen, layout: layout) {
+        return try captureWindowSnapshot(screen, layout: layout) {
             switch scene {
             case .diff, .worktrees:
                 break

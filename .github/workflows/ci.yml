@@ -392,11 +392,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/select-xcode
-      - name: Verify iPad worktree navigation
+      - name: Verify iPad worktree navigation and inline comments
         run: >-
           make ui-tests-ios 'IOS_SIM=platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0'
           IOS_UI_TEST=LiveWorktreeUiTests/testTappingAWorktreeOpensItsDiff
-          UI_PACKAGE_FLAGS='-parallel-testing-enabled NO'
+          UI_PACKAGE_FLAGS='-parallel-testing-enabled NO
+          -only-testing:GranitaMobileUiTests/LiveWorktreeUiTests/testTappingTheInlineCommentFieldShowsTheSoftwareKeyboard'
           RESULT_BUNDLE='${{ runner.temp }}/ipad-worktree-navigation.xcresult'
       - name: Upload the iPad navigation test result bundle
         if: always()
