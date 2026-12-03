@@ -4,11 +4,8 @@ import ClientViewerDomain
 
 /// Where the reader writes what they have to say about a run of lines.
 ///
-/// **A sheet at one fixed height, with the diff still live behind it.** Design §7.2 keeps the file
-/// selector's best property and drops the rest: no dimming, no `.large`, and no drag to resize,
-/// because the keyboard has already decided how tall this is. What the reader keeps is the ability to
-/// scroll the diff behind it and check the caller they are about to complain about, without losing
-/// what they have typed.
+/// A sheet at one fixed height over the diff. The excerpt keeps the lines being commented on visible
+/// while typing. The presenting screen configures detents and background interaction per design §7.2.
 ///
 /// **The excerpt is the receipt for an 18pt aim.** Three rows of the anchored code, at a size of its
 /// own, is what stops a reader typing a paragraph against the wrong line and finding out on the Mac —

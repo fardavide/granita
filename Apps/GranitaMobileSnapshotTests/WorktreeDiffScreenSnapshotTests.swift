@@ -2,6 +2,7 @@ import ClientViewerDomain
 import ClientViewerPresentation
 import ClientViewerUi
 import CoreDiffDomain
+import SnapshotTesting
 import SwiftUI
 import Testing
 
@@ -128,6 +129,29 @@ struct WorktreeDiffScreenSnapshotTests {
 
         // when - then
         assertScreenSnapshot(screen(of: model), layout: layout, named: "the-drawer-is-up")
+    }
+
+    @Test(arguments: SnapshotLayout.all)
+    func `given an inline comment when opened then the sheet appears over its diff`(
+        layout: SnapshotLayout
+    ) async throws {
+        let model = await aLoadedViewerModel(
+            of: aChangeSetPartlyArrived,
+            holding: aReviewOfTheFirstFile,
+            in: layout
+        )
+        let comment = try #require(aReviewOfTheFirstFile.first)
+
+        let image = try captureWindowSnapshot(screen(of: model), layout: layout) {
+            model.tappedGutter(comment.anchor.first, in: comment.anchor.file)
+            try #require(model.editingComment == comment)
+        }
+
+        assertSnapshot(
+            of: image,
+            as: .image(precision: 0.999, perceptualPrecision: 0.87),
+            named: "inline-comment-sheet-\(layout.name)"
+        )
     }
 
     /// **A file this phone cannot colour, drawn plain beside one it can.**

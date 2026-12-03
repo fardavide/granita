@@ -43,6 +43,41 @@ final class LiveWorktreeUiTests: XCTestCase {
     }
 
     @MainActor
+    func testTappingTheInlineCommentFieldShowsTheSoftwareKeyboard() {
+        // given
+        continueAfterFailure = false
+        let isIPad = UIDevice.current.userInterfaceIdiom == .pad
+        let device = XCUIDevice.shared
+        let originalOrientation = device.orientation
+        if isIPad { device.orientation = .landscapeLeft }
+        let app = XCUIApplication()
+        app.launchArguments = ["open-worktree-from-sidebar"]
+        app.launch()
+        defer {
+            app.terminate()
+            if isIPad { device.orientation = originalOrientation }
+        }
+        let sidebar = app.collectionViews["Sidebar"]
+        let worktree = (isIPad ? sidebar.staticTexts : app.staticTexts)["Review A"]
+        XCTAssertTrue(worktree.waitForExistence(timeout: 15), app.debugDescription)
+        worktree.tap()
+        let code = app.staticTexts["review revision 2"]
+        XCTAssertTrue(code.waitForExistence(timeout: 15), app.debugDescription)
+        code.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), app.debugDescription)
+        let editor = app.textFields["What is wrong with these lines?"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), app.debugDescription)
+
+        // when
+        editor.tap()
+
+        // then
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        editor.typeText("Check this.")
+        XCTAssertEqual(app.textFields.firstMatch.value as? String, "Check this.", app.debugDescription)
+    }
+
+    @MainActor
     func testRepairConfirmsTheListedRegistrationsAndKeepsTheHealthyWorktree() {
         // given
         continueAfterFailure = false

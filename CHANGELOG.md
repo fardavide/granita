@@ -7,6 +7,11 @@ The version lives in one place — `MARKETING_VERSION` in `project.yml` — and 
 entry here in the same pull request. Merging to `main` publishes the phone app to TestFlight; the Mac
 app also runs locally with `make run-mac`.
 
+### 0.26.5 — 2026-12-02
+
+- **Type inline review comments on iPad.** Tapping the comment field opens the software keyboard.
+- **Tell the Files and Worktrees controls apart.** Files uses a bulleted list icon on iPad.
+
 ### 0.26.4 — 2026-11-30
 
 - **Open worktrees from the iPad sidebar.** Tapping a worktree opens its diff in the detail pane beside the list.

@@ -338,7 +338,7 @@ func assertScreenSnapshot(
 
 /// Capture the whole window so a presented comment composer appears over the diff.
 @MainActor
-func captureStoreScreen(
+func captureWindowSnapshot(
     _ view: some View,
     layout: SnapshotLayout,
     afterMount: () throws -> Void
@@ -354,7 +354,9 @@ func captureStoreScreen(
     window.traitOverrides.userInterfaceIdiom = traits.userInterfaceIdiom
     window.traitOverrides.horizontalSizeClass = traits.horizontalSizeClass
     window.traitOverrides.verticalSizeClass = traits.verticalSizeClass
-    window.traitOverrides.displayScale = traits.displayScale
+    if traits.displayScale > 0 {
+        window.traitOverrides.displayScale = traits.displayScale
+    }
     window.traitOverrides.preferredContentSizeCategory = traits.preferredContentSizeCategory
     window.backgroundColor = .systemBackground
     window.rootViewController = UIHostingController(
@@ -381,7 +383,7 @@ func captureStoreScreen(
     _ = try prepareSnapshotScene()
 
     let format = UIGraphicsImageRendererFormat()
-    format.scale = traits.displayScale
+    format.scale = window.traitCollection.displayScale
     format.opaque = true
     format.preferredRange = .standard
     var rendered = false
